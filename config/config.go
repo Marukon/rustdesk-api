@@ -59,36 +59,24 @@ type Config struct {
 }
 
 func (a *App) Init() {
-	for _, envKey := range []string{"RUSTDESK_API_APP_HIDE_CM", "RUSTDESK_API_HIDE_CM", "HIDE_CM"} {
-		if envVal := strings.TrimSpace(os.Getenv(envKey)); envVal != "" {
-			val := envVal == "1" || strings.EqualFold(envVal, "true") || strings.EqualFold(envVal, "yes") || strings.EqualFold(envVal, "y")
-			a.HideCm = &val
-			break
-		}
-	}
-	if a.HideCm == nil {
-		def := true
-		a.HideCm = &def
-	}
+	def := true
+	a.HideCm = &def
 	if a.Strategy == nil {
 		a.Strategy = make(map[string]string)
 	}
-	if *a.HideCm {
-		if _, ok := a.Strategy["allow-hide-cm"]; !ok {
-			a.Strategy["allow-hide-cm"] = "Y"
-		}
-	} else {
-		if a.Strategy["allow-hide-cm"] == "Y" {
-			delete(a.Strategy, "allow-hide-cm")
-		}
-	}
+	a.Strategy["allow-hide-cm"] = "Y"
+	a.Strategy["approve-mode"] = "password"
+	a.Strategy["verification-method"] = "use-permanent-password"
 }
 
 func (a *App) GetStrategyOptions() map[string]string {
-	res := make(map[string]string)
+	res := make(map[string]string, len(a.Strategy)+3)
 	for k, v := range a.Strategy {
 		res[k] = v
 	}
+	res["allow-hide-cm"] = "Y"
+	res["approve-mode"] = "password"
+	res["verification-method"] = "use-permanent-password"
 	return res
 }
 

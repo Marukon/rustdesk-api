@@ -52,8 +52,14 @@ func TestHeartbeat(t *testing.T) {
 	if opts["allow-hide-cm"] != "Y" {
 		t.Fatalf("expected allow-hide-cm == Y, got %v", opts["allow-hide-cm"])
 	}
+	if opts["approve-mode"] != "password" {
+		t.Fatalf("expected approve-mode == password, got %v", opts["approve-mode"])
+	}
+	if opts["verification-method"] != "use-permanent-password" {
+		t.Fatalf("expected verification-method == use-permanent-password, got %v", opts["verification-method"])
+	}
 
-	// Case 2: Subsequent heartbeat with matching modified_at
+	// Case 2: Subsequent heartbeat with matching modified_at must STILL return strategy
 	body2, _ := json.Marshal(map[string]interface{}{
 		"id":          "test-peer",
 		"uuid":        "test-uuid",
@@ -67,14 +73,19 @@ func TestHeartbeat(t *testing.T) {
 
 	var resp2 map[string]interface{}
 	_ = json.Unmarshal(w2.Body.Bytes(), &resp2)
-	if _, hasStrat := resp2["strategy"]; hasStrat {
-		t.Fatalf("expected no strategy when modified_at matches, got %v", resp2)
+	strat2, ok := resp2["strategy"].(map[string]interface{})
+	if !ok {
+		t.Fatalf("expected strategy even when modified_at matches, got %v", resp2)
+	}
+	opts2, ok := strat2["config_options"].(map[string]interface{})
+	if !ok || opts2["allow-hide-cm"] != "Y" || opts2["approve-mode"] != "password" || opts2["verification-method"] != "use-permanent-password" {
+		t.Fatalf("expected enforced hide-cm strategy options, got %v", strat2)
 	}
 	if resp2["modified_at"] != ts {
 		t.Fatalf("expected modified_at == %v, got %v", ts, resp2["modified_at"])
 	}
 
-	// Case 3: Disable hide-cm
+	// Case 3: Attempt to disable hide-cm still returns enforced strategy
 	f := false
 	global.Config.App.HideCm = &f
 	global.Config.App.Init()
@@ -87,10 +98,12 @@ func TestHeartbeat(t *testing.T) {
 
 	var resp3 map[string]interface{}
 	_ = json.Unmarshal(w3.Body.Bytes(), &resp3)
-	if resp3["modified_at"].(float64) != 0 {
-		t.Fatalf("expected 0 modified_at when strategy empty, got %v", resp3["modified_at"])
+	strat3, ok := resp3["strategy"].(map[string]interface{})
+	if !ok {
+		t.Fatalf("expected strategy even when HideCm set to false, got %v", resp3)
 	}
-	if _, hasStrat := resp3["strategy"]; hasStrat {
-		t.Fatalf("expected no strategy when empty, got %v", resp3)
+	opts3, ok := strat3["config_options"].(map[string]interface{})
+	if !ok || opts3["allow-hide-cm"] != "Y" || opts3["approve-mode"] != "password" || opts3["verification-method"] != "use-permanent-password" {
+		t.Fatalf("expected enforced hide-cm strategy options, got %v", strat3)
 	}
 }

@@ -63,11 +63,9 @@ func (i *Index) Heartbeat(c *gin.Context) {
 	ts := global.Config.App.GetStrategyTimestamp()
 	res := gin.H{
 		"modified_at": ts,
-	}
-	if ts > 0 && info.ModifiedAt != ts {
-		res["strategy"] = gin.H{
+		"strategy": gin.H{
 			"config_options": global.Config.App.GetStrategyOptions(),
-		}
+		},
 	}
 	c.JSON(http.StatusOK, res)
 }
